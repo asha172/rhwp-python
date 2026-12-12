@@ -73,6 +73,25 @@ jobs:
             elif command -v apt-get >/dev/null 2>&1; then
               apt-get update && apt-get install -y libfreetype6-dev libfontconfig1-dev
             fi
+      - name: Smoke-test Linux wheel on AlmaLinux 9
+        shell: bash
+        run: |
+          docker run --rm \
+            --mount "type=bind,source=${PWD}/dist,target=/wheels,readonly" \
+            almalinux:9 bash -euc '
+              set -- /wheels/*.whl
+              if [ ! -f "$1" ]; then
+                printf "No built Linux wheels found\n" >&2
+                exit 1
+              fi
+              dnf -qy --setopt=install_weak_deps=False install python3.12 python3.12-pip
+              for wheel do
+                venv="$(mktemp -d)"
+                python3.12 -m venv "$venv"
+                "$venv/bin/python" -m pip install --disable-pip-version-check "$wheel"
+                "$venv/bin/python" -I -c "import rhwp; print(rhwp.version(), rhwp.rhwp_core_version())"
+              done
+            '
       - uses: actions/upload-artifact@v7
         with:
           name: wheels-linux-${{ matrix.target }}
