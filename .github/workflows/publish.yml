@@ -140,6 +140,14 @@ jobs:
         with:
           command: build
           args: --release --out dist
+      - name: Smoke-test Windows wheel
+        shell: pwsh
+        run: |
+          $wheel = @(Get-ChildItem -Path dist -Filter '*.whl' -File)
+          if ($wheel.Count -ne 1) { throw 'Expected one Windows wheel in dist' }
+          python -m pip install --disable-pip-version-check ($wheel[0].FullName)
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -I -c "import rhwp; print(rhwp.version(), rhwp.rhwp_core_version())"
       - uses: actions/upload-artifact@v7
         with:
           name: wheels-windows
